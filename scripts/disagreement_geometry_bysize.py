@@ -49,12 +49,28 @@ GS, WET = 2, 5
 rng = np.random.default_rng(42)
 
 
-def _caption(fig, text, top=1.0, width=125):
+def _caption(fig, text, width_in, fontsize=8, width=125):
+    """Add the caption (wording unchanged) wrapped so every line, measured with the renderer,
+    is at most `width_in` inches wide. The caller positions it (va="top").
+
+    Returns (Text, height_in, widest_line_in).
+    """
     import textwrap
-    wrapped = "\n".join(textwrap.wrap(text, width))
-    nlines = wrapped.count("\n") + 1
-    fig.tight_layout(rect=[0, 0.02 + 0.035 * nlines, 1, top])
-    fig.text(0.5, 0.01, wrapped, ha="center", va="bottom", fontsize=8, color="0.35")
+    r = fig.canvas.get_renderer()
+    t = fig.text(0.5, 0.0, "", ha="center", va="top", fontsize=fontsize, color="0.35")
+    while True:
+        lines = textwrap.wrap(text, width)
+        widest = 0.0
+        for ln in lines:
+            t.set_text(ln)
+            widest = max(widest, t.get_window_extent(r).width / fig.dpi)
+        if widest <= width_in or width <= 20:
+            break
+        width -= 2
+    t.set_text("\n".join(lines))
+    if widest > width_in:
+        print(f"WARN caption: widest line {widest:.2f} in > available {width_in:.2f} in")
+    return t, t.get_window_extent(r).height / fig.dpi, widest
 
 
 def wmedian(values, weights):
@@ -247,6 +263,7 @@ def render_top10(pairs, names, colors, csv_path, png_path):
         return o
 
     fig, axes = plt.subplots(10, 2, figsize=(7.2, 34))
+    present = set()                      # raster values actually drawn, for the legend
     for i, r in cdf.iterrows():
         ra, fA, rb, fB = files[r.cell_id]
         with rasterio.open(fA) as s:
@@ -258,6 +275,7 @@ def render_top10(pairs, names, colors, csv_path, png_path):
         patch = lab == r.lid
         for j, (arr, rev) in enumerate([(a, ra), (b, rb)]):
             ax = axes[i, j]
+            present.update(int(v) for v in np.unique(arr))
             ax.imshow(remap(arr), cmap=cmap, norm=norm, interpolation="nearest")
             ax.contour(patch, levels=[0.5], colors="red", linewidths=1.4)
             ax.set_xticks([]); ax.set_yticks([])
@@ -265,19 +283,95 @@ def render_top10(pairs, names, colors, csv_path, png_path):
                 ax.set_ylabel(f"{r.area_ha} ha\nw={r.width_px}px sh={r.shape_index}\next={r.extent}",
                               fontsize=7)
             ax.set_title(f"{rev}" + (f"  [{r.cell_id}]" if j == 0 else ""), fontsize=8)
+    # legend: every class drawn in the maps (values outside the legend render white)
+    unknown = sorted(present - set(names))
+    print(f"\nclasses shown in maps: {[names[c] for c in order if c in present]}; "
+          f"values not in legend: {unknown}")
     handles = [Patch(facecolor=colors[c], edgecolor="k", label=names[c])
-               for c in order if c in (GS, WET, 3, 1, 0, 4)]
+               for c in order if c in present]
+    if unknown:
+        handles.append(Patch(facecolor="#ffffff", edgecolor="k", label="Not in legend"))
     handles.append(Patch(edgecolor="red", facecolor="none", label="disagreement patch"))
-    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8)
-    fig.suptitle("Grass/Shrub <-> Wetland: 10 largest disagreement patches\n"
-                 "(two interpretations side by side, patch outlined in red)", fontsize=11)
-    _caption(fig, "The ten largest Grass/Shrub versus Wetland disagreement patches, one per row, "
-                  "each showing the two reviewers' interpretations side by side with the "
-                  "disagreement patch outlined in red and the RF class colors keyed by the bottom "
-                  "legend. Row labels give the patch area in hectares along with its pixel width, "
-                  "shape index, and extent (area over bounding-box area). Read it to tell a wide "
-                  "solid interior block of genuine class disagreement from a thin margin ribbon "
-                  "hugging the edge of an otherwise agreed patch.", top=0.93)
+
+    # layout in inches from measured text, so it holds at any figure size
+    W, H = fig.get_size_inches()
+    dpi = fig.dpi
+    rend = fig.canvas.get_renderer()
+    PAD, GAP_ML, GAP_LC = 0.15, 0.15, 0.12  # edge pad, maps->legend, legend->caption (in)
+
+    def ext_in(artist):
+        bb = artist.get_window_extent(rend)
+        return bb.x0 / dpi, bb.y0 / dpi, bb.x1 / dpi, bb.y1 / dpi
+
+    title = fig.suptitle("Grass/Shrub <-> Wetland: 10 largest disagreement patches\n"
+                         "(two interpretations side by side, patch outlined in red)",
+                         fontsize=11, y=1 - PAD / H, va="top")
+    title_h = ext_in(title)[3] - ext_in(title)[1]
+    for ncol in range(4, 0, -1):
+        leg = fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.5),
+                         ncol=ncol, fontsize=8)
+        x0, y0, x1, y1 = ext_in(leg)
+        if x1 - x0 <= W - 2 * PAD or ncol == 1:
+            break
+        leg.remove()
+    leg_h = y1 - y0
+    cap, cap_h, _ = _caption(
+        fig, "The ten largest Grass/Shrub versus Wetland disagreement patches, one per row, "
+             "each showing the two reviewers' interpretations side by side with the "
+             "disagreement patch outlined in red and the RF class colors keyed by the bottom "
+             "legend. Row labels give the patch area in hectares along with its pixel width, "
+             "shape index, and extent (area over bounding-box area). Read it to tell a wide "
+             "solid interior block of genuine class disagreement from a thin margin ribbon "
+             "hugging the edge of an otherwise agreed patch.", W - 2 * PAD)
+    top_in = PAD + title_h + PAD
+    bottom_in = PAD + cap_h + GAP_LC + leg_h + GAP_ML
+    fig.tight_layout(rect=[0, bottom_in / H, 1, 1 - top_in / H])
+
+    # stack legend then caption under the maps as actually drawn (aspect applied)
+    fig.canvas.draw()
+    ax_ext = [a.get_tightbbox(rend) for a in axes.ravel()]
+    maps_bot = min(b.y0 for b in ax_ext) / dpi
+    maps_top = max(b.y1 for b in ax_ext) / dpi
+    # title just above the drawn maps (the map aspect can leave spare height in the top row)
+    title.set_va("bottom"); title.set_y((maps_top + PAD) / H)
+    leg.set_bbox_to_anchor((0.5, (maps_bot - GAP_ML) / H), transform=fig.transFigure)
+    fig.canvas.draw()
+    leg_ext = ext_in(leg)
+    cap.set_y((leg_ext[1] - GAP_LC) / H)
+    fig.canvas.draw()
+
+    # fit-check: nothing overlaps, everything inside the figure
+    boxes = [("title", ext_in(title)), ("legend", leg_ext), ("caption", ext_in(cap))]
+    for k, a in enumerate(axes.ravel()):
+        rr, cc = divmod(k, 2)
+        boxes.append((f"map r{rr + 1}c{cc + 1}", ext_in(a)))
+        boxes.append((f"title r{rr + 1}c{cc + 1}", ext_in(a.title)))
+        if a.get_ylabel():
+            boxes.append((f"rowlabel r{rr + 1}", ext_in(a.yaxis.label)))
+    MIN_GAP = 0.05
+    nwarn = 0
+    for n, (x0, y0, x1, y1) in boxes:
+        if x0 < 0 or y0 < 0 or x1 > W or y1 > H:
+            print(f"WARN fit: {n} extends outside the {W:.2f}x{H:.2f} in figure"); nwarn += 1
+    for p in range(len(boxes)):
+        for q in range(p + 1, len(boxes)):
+            (na, a), (nb, b) = boxes[p], boxes[q]
+            if (a[0] < b[2] + MIN_GAP and b[0] < a[2] + MIN_GAP and
+                    a[1] < b[3] + MIN_GAP and b[1] < a[3] + MIN_GAP):
+                # a panel title/row label sits next to its own map by design (matplotlib pad)
+                same = (na.split()[-1] == nb.split()[-1] or
+                        (na.startswith("rowlabel") and nb.startswith("map") and
+                         nb.split()[-1] == na.split()[-1] + "c1"))
+                if same and ("map" in (na.split()[0], nb.split()[0])):
+                    continue
+                print(f"WARN fit: {na} and {nb} are closer than {MIN_GAP} in or overlap")
+                nwarn += 1
+    cap_ext = ext_in(cap)
+    print(f"fit-check (inches from bottom of the {W:.2f}x{H:.2f} in canvas): "
+          f"title {ext_in(title)[1]:.2f}-{ext_in(title)[3]:.2f}, maps {maps_bot:.2f}-{maps_top:.2f}, "
+          f"legend {leg_ext[1]:.2f}-{leg_ext[3]:.2f} (ncol={ncol}, width {leg_ext[2] - leg_ext[0]:.2f}), "
+          f"caption {cap_ext[1]:.2f}-{cap_ext[3]:.2f} (width {cap_ext[2] - cap_ext[0]:.2f}); "
+          f"{nwarn} WARN")
     fig.savefig(png_path, dpi=130, bbox_inches="tight"); plt.close(fig)
 
 
