@@ -13,10 +13,10 @@ legend lists only the classes and special colors that occur in its panels.
 
 Cells and pixels are the same as in collapsed_5class_confusion.py --prithvi: reproducible seeded
 selection (seed 42) of one interpretation per double-interpreted location (deduped_cells), Prithvi map
-from prithvi_loader.load_for_reference (label year = target year - 1, argmax, centre lookup). Valid
+from prithvi_loader.load_for_reference (label year = target year, argmax, centre lookup). Valid
 pixels = Prithvi pixel present, not zero-input (unless --mask none), reference in 1..4 and prediction
 in 1..4, i.e. the pixels of the 4x4 matrix. Candidate cells are those with at least one valid pixel
-for fcn_unfrozen (312 masked / 322 unmasked).
+for fcn_unfrozen.
 
 Selection modes (--mode):
   disagreement  top N cells by fcn_unfrozen disagreement fraction over the valid pixels
@@ -40,7 +40,7 @@ output folder resolves inside <repo>/reports, /vol/v1/HLS_Prithvi, /home/server/
 Prithvi root (checked before any folder is created). Every figure is checked for text/legend overlap
 with maps, other text and the figure edge; failures print WARN.
 
-    LCI_SENSOR=Landsat LCI_RF_DIR=/vol/v1/HLS_Prithvi/HLS_prithvi_outputs LCI_OUT_DIR=reports_landsat python scripts/prithvi_disagreement_panels.py --mode both
+    LCI_SENSOR=Landsat LCI_OUT_DIR=reports_landsat python scripts/prithvi_disagreement_panels.py --mode both
 
 Requires: rasterio, numpy, pandas, matplotlib
 """

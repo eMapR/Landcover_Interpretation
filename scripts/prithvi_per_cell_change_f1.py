@@ -9,9 +9,9 @@ is the set of per-cell F1 values across the cells that include the class. Stable
 matrix but not analyzed.
 
 Scheme, cells and pixels (identical to collapsed_5class_confusion.py --prithvi, zero-input mask
-any_year): label year = reference target year - 1; Stable, Harvest, Development, Insect/Disease;
+any_year): label year = reference target year (year rule target); Stable, Harvest, Development, Insect/Disease;
 Beaver, Unknown/Fire and agricultural change excluded; only reference pixels with a Prithvi pixel under
-their center, minus the zero-input mask; the 312 scored cells with seeded reviewer selection (seed 42).
+their center, minus the zero-input mask; the scored cells with seeded reviewer selection (seed 42).
 The per-cell matrices come from prithvi_class_ci_vs_interpreter.model_cells(), which calls the
 evaluation's own functions (cc.deduped_cells, PL.load_for_reference, cc.prithvi_cell_tallies).
 All four models share the same cells by construction, so there is no separate common cell set.
@@ -42,11 +42,11 @@ Outputs -> $LCI_OUT_DIR/reports/prithvi_per_cell_change_f1/
   - note.md
 
 Refuses to run without --eval-csv, without LCI_OUT_DIR, with LCI_SENSOR other than Landsat, with a
-zero-input rule other than any_year or a year rule other than target_minus_1, or when the output
+zero-input rule other than any_year or a year rule other than target, or when the output
 folder is inside <repo>/reports, /vol/v1/HLS_Prithvi, /home/server/hpc/emapr or the Prithvi root
 (check_out_path).
 
-    LCI_SENSOR=Landsat LCI_RF_DIR=/vol/v1/HLS_Prithvi/HLS_prithvi_outputs LCI_OUT_DIR=reports_landsat python scripts/prithvi_per_cell_change_f1.py --eval-csv reports_landsat/reports/collapsed_5class_confusion/eval_class_metrics.csv
+    LCI_SENSOR=Landsat LCI_OUT_DIR=reports_landsat python scripts/prithvi_per_cell_change_f1.py --eval-csv reports_landsat/reports/collapsed_5class_confusion/eval_class_metrics.csv
 
 Requires: rasterio, numpy, pandas, matplotlib
 """
@@ -455,7 +455,7 @@ def write_note(out_dir, summ, rule, n_cells, n_dedup, n_scored_listed, checks, w
          "`scripts/per_cell_change_f1.py` (Sentinel-2 only).", "",
          "## Method", "",
          "- Scheme and pixels as in `collapsed_5class_confusion.py --prithvi`: label year = reference "
-         "target year - 1; Stable, Harvest, Development, Insect/Disease; Beaver, Unknown/Fire and "
+         "target year (year rule target); Stable, Harvest, Development, Insect/Disease; Beaver, Unknown/Fire and "
          "agricultural change excluded; reference pixels with a Prithvi pixel under their center, minus "
          "the zero-input mask any_year. Stable is kept in each cell's 4x4 matrix but not analyzed.",
          f"- Cells: {n_dedup} de-duplicated reference cells (seeded reviewer selection, seed "
@@ -534,9 +534,9 @@ def main():
         sys.exit("refusing to run: set LCI_OUT_DIR so outputs cannot overwrite the Sentinel-2 reports/")
     if SC.SENSOR != "Landsat":
         sys.exit(f"refusing to run: LCI_SENSOR is {SC.SENSOR!r}, expected 'Landsat'")
-    if PL.PRITHVI_ZERO_INPUT != MASK or PL.PRITHVI_YEAR_RULE != "target_minus_1":
+    if PL.PRITHVI_ZERO_INPUT != MASK or PL.PRITHVI_YEAR_RULE != "target":
         sys.exit(f"refusing to run: zero-input rule {PL.PRITHVI_ZERO_INPUT!r} / year rule "
-                 f"{PL.PRITHVI_YEAR_RULE!r}, expected {MASK!r} / 'target_minus_1'")
+                 f"{PL.PRITHVI_YEAR_RULE!r}, expected {MASK!r} / 'target'")
     try:
         out_dir = PCI.check_out_path(SC.out_path(OUT_SUB))
     except ValueError as e:

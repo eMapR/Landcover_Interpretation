@@ -13,7 +13,7 @@ Scheme and pixels (identical to collapsed_5class_confusion.py --prithvi, zero-in
   - pixels: only reference pixels with a Prithvi pixel under their center, minus the zero-input mask
     (any_year), from the same prithvi_loader.load_for_reference call the evaluation uses.
 
-Model side (all cells): the 312 scored cells, rebuilt with the evaluation's own functions
+Model side (all cells): the scored cells, rebuilt with the evaluation's own functions
 (cc.deduped_cells, PL.load_for_reference, cc.prithvi_cell_tallies, cc.metrics_f1_zero,
 cc.bootstrap_cis with seed 42 and 2000 draws, same cell order). Every any_year row of
 eval_class_metrics.csv (--eval-csv) must match (UA, PA, F1 and their CIs to 5 decimals, supports and
@@ -40,10 +40,10 @@ Outputs -> $LCI_OUT_DIR/reports/prithvi_vs_interpreter/
   - note.md
 
 Refuses to run without --eval-csv, without LCI_OUT_DIR, with LCI_SENSOR other than Landsat, with a zero-input rule other
-than any_year or a year rule other than target_minus_1, or when the output folder is inside
+than any_year or a year rule other than target, or when the output folder is inside
 <repo>/reports, /vol/v1/HLS_Prithvi, /home/server/hpc/emapr or the Prithvi root (check_out_path).
 
-    LCI_SENSOR=Landsat LCI_RF_DIR=/vol/v1/HLS_Prithvi/HLS_prithvi_outputs LCI_OUT_DIR=reports_landsat python scripts/prithvi_class_ci_vs_interpreter.py --eval-csv reports_landsat/reports/collapsed_5class_confusion/eval_class_metrics.csv
+    LCI_SENSOR=Landsat LCI_OUT_DIR=reports_landsat python scripts/prithvi_class_ci_vs_interpreter.py --eval-csv reports_landsat/reports/collapsed_5class_confusion/eval_class_metrics.csv
 
 Requires: rasterio, numpy, pandas, matplotlib
 """
@@ -563,9 +563,13 @@ def write_note(out_dir, n_pairs_total, pair_rows, irows, mrows_all, mrows_pair, 
           "paired-cells rows compare like with like.",
           "- The interpreter agreement is not a hard bound: the model is scored against one "
           "reviewer, who is also half of the interpreter comparison on the paired cells.",
-          "- Grid offset: the Prithvi grid is 9.10 m east of the reference grid, which penalizes "
-          "the model at patch edges; the two reviewers share a grid, so the gap is biased slightly "
-          "against the model.",
+          "- Grid offset: the clean references were resampled with nearest neighbor onto the "
+          "Prithvi grid_112 cell (112 x 112 px); because the offset is under half a pixel, nearest "
+          "neighbor keeps every original pixel value, which amounts to shifting each label 9.10 m "
+          "east and 0.07 m north and dropping the 1-2 margin rows/columns. The labels were drawn "
+          "on the original grid, so on the ground a label and its Prithvi pixel overlap by about "
+          "70% of a pixel, which penalizes the model at patch edges; the two reviewers share a "
+          "grid, so the gap is biased slightly against the model.",
           "- Pixel sets differ slightly between the model and interpreter rows: the model drops a "
           "pixel when the selected reviewer has Beaver/Unknown or the prediction is agricultural "
           "change; the interpreters drop it when either reviewer has Beaver/Unknown.", "",
@@ -605,9 +609,9 @@ def main():
         sys.exit("refusing to run: set LCI_OUT_DIR so outputs cannot overwrite the Sentinel-2 reports/")
     if SC.SENSOR != "Landsat":
         sys.exit(f"refusing to run: LCI_SENSOR is {SC.SENSOR!r}, expected 'Landsat'")
-    if PL.PRITHVI_ZERO_INPUT != MASK or PL.PRITHVI_YEAR_RULE != "target_minus_1":
+    if PL.PRITHVI_ZERO_INPUT != MASK or PL.PRITHVI_YEAR_RULE != "target":
         sys.exit(f"refusing to run: zero-input rule {PL.PRITHVI_ZERO_INPUT!r} / year rule "
-                 f"{PL.PRITHVI_YEAR_RULE!r}, expected {MASK!r} / 'target_minus_1'")
+                 f"{PL.PRITHVI_YEAR_RULE!r}, expected {MASK!r} / 'target'")
     try:
         out_dir = check_out_path(SC.out_path(OUT_SUB))
     except ValueError as e:

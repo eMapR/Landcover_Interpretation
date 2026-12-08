@@ -8,7 +8,8 @@ order after pick A's, cyclically). Scored as scripts/prithvi_year_offset.py: pri
 centre lookup, zero-input mask "any_year" from the label-year chip, 4x4 census, metrics_f1_zero,
 cell bootstrap (seed 42, 2000 draws) via collapsed_5class_confusion.bootstrap_cis. Offsets -1 and 0
 are explicit (label year = target + offset), independent of prithvi_loader.PRITHVI_YEAR_RULE:
-offset -1 is the confirmed rule (target_minus_1), offset 0 the old "target" rule.
+offset 0 is the rule for the maps from 2026-12-03 ("target"), offset -1 the rule for the maps before
+2026-12-03 ("target_minus_1").
 
 This is the sensitivity analysis for the reference selection used by collapsed_5class_confusion.py
 --prithvi (reproducible seeded selection, seed 42, kept per decision). Landsat only. Refuses to run
@@ -17,7 +18,7 @@ without LCI_OUT_DIR; writes only to $LCI_OUT_DIR/reports/prithvi_dedup_check/:
   - pick_A_vs_B_metrics.csv           per model x offset x metric: pick A, pick B, diff, A's CI
   - dedup_check_summary.md            tables, largest differences, model rankings
 
-    LCI_SENSOR=Landsat LCI_RF_DIR=/vol/v1/HLS_Prithvi/HLS_prithvi_outputs LCI_OUT_DIR=check_dedup \
+    LCI_SENSOR=Landsat LCI_OUT_DIR=check_dedup \
         /vol/v1/bekka/venvs/lci/bin/python scripts/prithvi_dedup_check.py
 """
 
@@ -244,7 +245,8 @@ def main():
             lines.append(f"- off {o:+d} {lab}: {'=' if same else 'CHANGED'} A: {short(ra)}"
                          + ("" if same else f" | B: {short(rb)}{gap}"))
     lines += ["", f"Rankings changed: {changed} of {len(OFFSETS) * len(METRICS)}.", "",
-              "Offset -1 is the confirmed year rule (target_minus_1); offset 0 is the old 'target' rule."]
+              "Offset 0 is the year rule for the maps from 2026-12-03 ('target'); offset -1 is the rule "
+              "for the maps before 2026-12-03 ('target_minus_1')."]
     with open(os.path.join(out, "dedup_check_summary.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))

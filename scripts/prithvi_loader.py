@@ -2,11 +2,12 @@
 interpreted Landsat reference rasters.
 
 Source (read-only): PRITHVI_ROOT/outputs/<label_year>/<model>/<cell_id>.tif, one per grid_112 cell,
-label year and model. Only the per-year folders are read; the four model folders directly under
-outputs/ are never used. Each output is 112 x 112 px at 30 m, EPSG:5070, 5 float32 softmax bands
-(agriculture, development, harvest, insect_disease_defo, background) with no argmax applied and no
-nodata marker. The model input chips are PRITHVI_ROOT/chips/<label_year>/<cell_id>.tif (224 x 224 px,
-the output cell plus 56 px of context, 4 years x 6 bands).
+label year and model. Only the per-year folders are read; the four extra model folders that used to
+sit directly under outputs/ were removed with the 2026-12-03 maps. Each output is 112 x 112 px at
+30 m, EPSG:5070, 5 float32 softmax bands (agriculture, development, harvest, insect_disease_defo,
+background) with no argmax applied and no nodata marker. The model input chips are
+PRITHVI_ROOT/chips/<label_year>/<cell_id>.tif (224 x 224 px, the output cell plus 56 px of context,
+4 years x 6 bands).
 
 read_probs() refuses any file that is not exactly that 5-band probability stack, so the bands can
 never be read as class codes. collapsed_argmax() takes the argmax and maps it to the collapsed codes
@@ -16,11 +17,18 @@ primary matrix and reported separately, per decision. Beaver (5) is never produc
 lookup: each reference pixel takes the Prithvi pixel under its centre, or NODATA (0) when there is
 none.
 
-Grid offset (known limitation, documented 2026-11-05): the Prithvi grid is offset 9.10 m east and
-0.07 m north of the 30 m reference grid, identically on every tile (measured on all 28,224 outputs).
-The Prithvi pixel under a reference pixel's centre therefore overlaps that reference pixel by about
-70% of its area. Near class boundaries, especially at small change patches such as harvests, some
-disagreement may come from the grid offset rather than the model. Because both grids have 30 m
+Grid offset (known limitation, documented 2026-11-05): the original references
+(/vol/v1/HLS_Prithvi/HLS_prithvi_outputs) sit on a grid that the Prithvi grid is offset 9.10 m east
+and 0.07 m north of, identically on every tile (measured on all 28,224 outputs). The clean references
+(HLS_prithvi_outputs_clean, 2026-12-07, the Landsat default) were resampled with nearest neighbor onto
+the Prithvi grid_112 cell (112 x 112 px); because the offset is under half a pixel, nearest neighbor
+keeps every original pixel value, which amounts to shifting each label 9.10 m east and 0.07 m north
+and dropping the 1-2 margin rows/columns. Their pixels coincide with the Prithvi pixels, and
+centre-based lookup gives the same pixel pairs as on the originals, so the Prithvi scores are
+identical (check_fullrun_clean vs check_fullrun_newdefault). The labels were drawn on the original
+grid, so on the ground a label and its Prithvi pixel overlap by about 70% of a pixel. Near class
+boundaries, especially at small change patches such as harvests, some disagreement may come from
+that offset rather than the model. Because both grids have 30 m
 pixels, centre-based lookup is equivalent to nearest-neighbour resampling (confirmed by the 72/72
 spot check against rasterio reproject with nearest). Interpolating the class codes was not used
 because it would create meaningless class values; interpolating the probabilities before taking the
@@ -29,13 +37,13 @@ neighbouring predictions. Decision: keep centre-based lookup and document the li
 docs/landsat_migration_log.md).
 
 Settings (see docs/landsat_migration_log.md):
-  PRITHVI_YEAR_RULE      "target_minus_1" (default). Year rule (confirmed, 2026-11-05): label year =
-                         reference target year - 1. A chip covering
-                         2001-2004 has label year 2002 and its change happened between 2002 and 2003;
-                         our reference target year is the year the change is visible (2003). This
-                         matches scripts/prithvi_year_offset.py (offset -1 best for all four models).
-                         "target" (label year = reference target year) is superseded and kept only so
-                         the earlier run stays reproducible.
+  PRITHVI_YEAR_RULE      "target" (default). Year rule for the maps from 2026-12-03: label year =
+                         reference target year. A chip in folder Y covers Y-2..Y+1 (e.g. folder 2004
+                         holds 2002-2005), and offset 0 is best for all four models in
+                         scripts/prithvi_year_offset.py (check_fullrun_newmaps_target, 2026-12-04).
+                         "target_minus_1" (label year = target year - 1) applied to the maps before
+                         2026-12-03, whose chip in folder Y covered Y-1..Y+2; kept so runs on those
+                         maps stay reproducible.
   PRITHVI_ZERO_INPUT     which pixels to mask because their input is all-zero (all 6 bands) in the
                          chip: "any_year" (any of the 4 input years, the default), "label_year", or
                          "none". Zero input (confirmed): missing input was set to 0 in all
@@ -45,7 +53,7 @@ Settings (see docs/landsat_migration_log.md):
                          stable agricultural land.
 
     LCI_PRITHVI_ROOT=/path/to/prithvi_change_results  overrides PRITHVI_ROOT.
-    LCI_PRITHVI_YEAR_RULE=target                      overrides PRITHVI_YEAR_RULE.
+    LCI_PRITHVI_YEAR_RULE=target_minus_1              overrides PRITHVI_YEAR_RULE (maps before 2026-12-03).
 """
 
 import functools
@@ -66,10 +74,10 @@ PRITHVI_MODELS = ["fcn_frozen_encoder_q1_w2", "fcn_random_encoder_q1_w2",
 
 # year rule -> (label-year offset from the reference target year, status)
 YEAR_RULES = {
-    "target_minus_1": (-1, "confirmed 2026-11-05 (matches the offset -1 diagnostic)"),
-    "target": (0, "superseded 2026-11-05, kept for reproducibility"),
+    "target": (0, "maps from 2026-12-03 (offset 0 best in the year-offset diagnostic)"),
+    "target_minus_1": (-1, "maps before 2026-12-03 (confirmed 2026-11-05), kept for reproducibility"),
 }
-PRITHVI_YEAR_RULE = os.environ.get("LCI_PRITHVI_YEAR_RULE", "target_minus_1")
+PRITHVI_YEAR_RULE = os.environ.get("LCI_PRITHVI_YEAR_RULE", "target")
 if PRITHVI_YEAR_RULE not in YEAR_RULES:
     raise ValueError(f"unknown PRITHVI_YEAR_RULE {PRITHVI_YEAR_RULE!r}, expected one of {list(YEAR_RULES)}")
 PRITHVI_ZERO_INPUT = "any_year"         # PROVISIONAL: "any_year", "label_year" or "none"
@@ -87,8 +95,8 @@ PIXEL_M = 30.0
 EPSG = 5070
 CELL_PX = 112
 CHIP_MARGIN = 56                        # chip = cell + 56 px on every side
-CHIP_YEARS, CHIP_BANDS = 4, 6           # chip bands ordered year by year: Y-1, Y, Y+1, Y+2
-LABEL_YEAR_INDEX = 1                    # Y sits at index 1 of the 4 chip years
+CHIP_YEARS, CHIP_BANDS = 4, 6           # chip bands ordered year by year: Y-2, Y-1, Y, Y+1 (maps from 2026-12-03)
+LABEL_YEAR_INDEX = 2                    # Y sits at index 2 of the 4 chip years (was 1 for the maps before 2026-12-03)
 
 
 def label_year(target_year):

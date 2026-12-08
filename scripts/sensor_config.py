@@ -9,12 +9,13 @@ SENSOR is inserted into regexes and globs as-is (not re.escape'd, so the default
 byte-identical to the old hard-coded ones), so it is restricted to letters, digits, '_' and '-'.
 
 RF_DIR is the root searched for the reference rasters, and out_path() places a script's outputs.
-Both keep the old hard-coded paths unless overridden:
+Both have defaults, which LCI_RF_DIR and LCI_OUT_DIR override:
 
     LCI_RF_DIR=/path/to/rf_rasters LCI_OUT_DIR=/path/to/out python scripts/compare_interpreters.py
 
-LCI_RF_DIR replaces data/raw/rf_class_maps. LCI_OUT_DIR, when set, moves everything a script writes
-under that folder, keeping the script's usual repo-relative path below it (reports/..., outputs/...,
+LCI_RF_DIR replaces the default reference root: data/raw/rf_class_maps, or for LCI_SENSOR=Landsat
+the clean references /vol/v1/HLS_Prithvi/HLS_prithvi_outputs_clean (_RF_DEFAULT below). LCI_OUT_DIR,
+when set, moves everything a script writes under that folder, keeping the script's usual repo-relative path below it (reports/..., outputs/...,
 exports/...), so a run on another reference set cannot overwrite the default results. Relative
 values are resolved against the current directory once, at import.
 
@@ -35,8 +36,15 @@ if not re.fullmatch(r"[A-Za-z0-9_-]+", SENSOR):
 
 RF_GLOB = f"rf_class*{SENSOR}*.tif"                    # reference rasters for this sensor
 
+# Default reference root per sensor; LCI_RF_DIR overrides it. Landsat: the clean references
+# (2026-12-07), resampled with nearest neighbor onto the Prithvi grid_112 cell (112 x 112 px); because
+# the offset is under half a pixel, nearest neighbor keeps every original pixel value, which amounts
+# to shifting each label 9.10 m east and 0.07 m north and dropping the 1-2 margin rows/columns. The
+# pre-2026-12-07 originals, /vol/v1/HLS_Prithvi/HLS_prithvi_outputs, are 9.10 m west and 0.07 m
+# south of the Prithvi grid and carry zero-padded (code 0) margin rows/columns.
+_RF_DEFAULT = {"Landsat": "/vol/v1/HLS_Prithvi/HLS_prithvi_outputs_clean"}
 _rf_env = os.environ.get("LCI_RF_DIR")
-RF_DIR = os.path.abspath(_rf_env) if _rf_env else "data/raw/rf_class_maps"
+RF_DIR = os.path.abspath(_rf_env) if _rf_env else _RF_DEFAULT.get(SENSOR, "data/raw/rf_class_maps")
 _out_env = os.environ.get("LCI_OUT_DIR")
 OUT_DIR = os.path.abspath(_out_env) if _out_env else None   # None = scripts keep their own paths
 

@@ -1372,3 +1372,51 @@ Reruns (2026-11-16):
   conflict px (4.0 ha); 29,301 patches (21,341 disagreement); 19,028 disagreement patches under
   5 px (89.2%); the significant over-assignments robert Insect/Disease +5.81, myscon Unknown +4.17
   and robert Development +1.66; Harvest A->B delta_net_3 +0.014.
+
+## 2026-12-08: New Prithvi Maps (Year Rule target), Clean Landsat References, Checks
+
+New maps (2026-12-03): chips in folder Y now cover Y-2..Y+1, so the year rule is target (label year =
+reference target year; offset 0 best for all four models, check_fullrun_newmaps_target, 2026-12-04).
+target_minus_1 is kept for runs on the maps before 2026-12-03 (LCI_PRITHVI_YEAR_RULE).
+
+Clean references (2026-12-07, /vol/v1/HLS_Prithvi/HLS_prithvi_outputs_clean, now the Landsat default
+in sensor_config.py; LCI_RF_DIR still overrides it): the 391 originals resampled with nearest neighbor
+onto the Prithvi grid_112 cell (112 x 112 px); because the offset is under half a pixel, nearest
+neighbor keeps every original pixel value, which amounts to shifting each label 9.10 m east and
+0.07 m north and dropping the 1-2 margin rows/columns (the all-0 padding). Checked 2026-12-08: 391/391
+equal the original minus the discarded rows/columns. The pre-2026-12-07 originals stay in
+HLS_prithvi_outputs.
+- Prithvi scores identical (check_fullrun_clean vs check_fullrun_newdefault): every score CSV
+  byte-identical, 327 scored cells; reference_px 4,302,701 -> 4,227,328 and no_prithvi_px
+  75,373 -> 0 (the removed margins); the panel PNGs differ only by the cropped frame.
+- Dedup check: largest pick A vs pick B change 0.005 (fcn_unfrozen Harvest F1), no ranking change.
+- Grid offset: the files now coincide with the Prithvi grid; the labels were drawn on the original
+  grid, so the ~70% ground overlap remains as a documented limitation.
+
+Interpreter agreement (29 pairs, check_interp_clean): the padding had inflated agreement. Mean
+per-pair kappa 0.7005 -> 0.6715, mean over the 28 defined pairs (28412: both reviewers all Water,
+kappa undefined and skipped by pandas; with the padding it scored 1.0); mean agreement
+0.8301 -> 0.8286; pooled kappa 0.7564 -> 0.7524; Urban F1 0.657 -> 0.570 (support 36,799 -> 29,029 px).
+In spatial_tolerance, the two Urban window-5 net-delta CIs now include 0 (A->B -0.138 to 0.031,
+B->A -0.158 to 0.0003; both were below 0 with the padding); no other verdict changed.
+
+Code 0 inside cells (check_code0, 2026-12-08): no margin padding left. 6 rasters still have all-0
+rows/columns: mostly dense-urban cells (08483, 41922, 51391), except 37611, which was confirmed
+against imagery as water with the imagery removed (code 0 = no data there), and 51372 (cols 0,
+11-26) and 52163 (cols 109-111), whose straight-edged class-0 blocks are still unresolved. None of
+the 6 is double-interpreted. Edge lines are no sharper than their inner neighbours, and in the 29
+pairs class 0 is not concentrated at the edges (7.2% within 2 px vs 7.0% of area).
+
+Sensitivity checks rerun (check_sens_clean, copy of check_sens/sens_checks.py with the baseline path
+changed): 176/176 values reproduce check_fullrun_clean. Year weighting: largest change Harvest UA
+(0.021 masked, 0.038 unmasked, at most 0.19 of the CI width); the masked Change UA swap is gone, and
+the unmasked Harvest UA move of unet3d from third to first remains. Dropping 37611, 51372 and 52163:
+at most 0.0006, no ranking change. No conclusion changes.
+
+Script wording updated to match (sensor_config.py default; year rule, reference-selection and
+grid-offset text in collapsed_5class_confusion.py, prithvi_loader.py and the Prithvi note writers).
+Verified by check_fullrun_final (no LCI_RF_DIR set) against check_fullrun_clean.
+
+Landsat run commands (reference folder now from the default):
+
+    LCI_SENSOR=Landsat LCI_OUT_DIR=check_fullrun_final /vol/v1/bekka/venvs/lci/bin/python scripts/collapsed_5class_confusion.py --prithvi

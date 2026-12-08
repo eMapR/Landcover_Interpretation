@@ -9,8 +9,9 @@ Unknown, Fire excluded; agriculture out of the matrix), metrics_f1_zero. A cell 
 offset when no output exists for that year. Also reports offset 0 restricted to the cells that
 have all five offsets.
 
-Offset -1 is now the confirmed year rule (prithvi_loader.PRITHVI_YEAR_RULE = "target_minus_1",
-2026-11-05); this diagnostic sets the label year explicitly and does not depend on that setting.
+Offset 0 is the year rule for the maps from 2026-12-03 (prithvi_loader.PRITHVI_YEAR_RULE = "target");
+offset -1 ("target_minus_1", confirmed 2026-11-05) applied to the maps before 2026-12-03. This
+diagnostic sets the label year explicitly and does not depend on that setting.
 
 Outputs -> $LCI_OUT_DIR/reports/prithvi_year_offset/ (refuses to run without LCI_OUT_DIR, so it
 cannot write into the Sentinel-2 reports/):
@@ -18,7 +19,7 @@ cannot write into the Sentinel-2 reports/):
   - year_offset_summary.md           the same as a Markdown table, with offset coverage
   - cell_offset_availability.csv     which offsets have a Prithvi output, per reference cell
 
-    LCI_SENSOR=Landsat LCI_RF_DIR=/vol/v1/HLS_Prithvi/HLS_prithvi_outputs LCI_OUT_DIR=check_landsat \
+    LCI_SENSOR=Landsat LCI_OUT_DIR=check_landsat \
         /vol/v1/bekka/venvs/lci/bin/python scripts/prithvi_year_offset.py
 """
 

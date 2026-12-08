@@ -38,12 +38,11 @@ Outputs -> reports/collapsed_5class_confusion/
 --prithvi (Landsat): scores the four Prithvi models (scripts/prithvi_loader.py) against the 30 m
 Landsat references instead of v2-v6, as a 4x4 census (Beaver excluded like Unknown; Prithvi
 agricultural change and the Beaver reference pixels go to side tables), masked by the zero-input
-setting and unmasked. Year rule: label year = reference target year - 1 (confirmed). Reference
+setting and unmasked. Year rule: label year = reference target year (target; maps from 2026-12-03). Reference
 selection: reproducible seeded selection (seed 42) of one interpretation per double-interpreted
 location, kept per decision; sensitivity analysis in scripts/prithvi_dedup_check.py: using the other
-reviewer's map for all double-interpreted cells changes the results by at most 0.006. The best model
-stays the same on every metric except Development F1, where fcn_unfrozen and unet3d are nearly tied
-(0.0006 apart) and swap places. Which years the zero-input mask covers is provisional; CIs: Landsat
+reviewer's map for all double-interpreted cells changes the results by at most 0.005 (fcn_unfrozen
+Harvest F1) and changes no model ranking. Which years the zero-input mask covers is provisional; CIs: Landsat
 frame N = 21,561 (same grid as Sentinel-2; provisional, pending how cells were drawn per target
 year); FPC not applied, pending a decision (settings LANDSAT_FRAME_N and LANDSAT_APPLY_FPC, the
 latter affecting only the ratio-estimator CIs); see reference.txt. --truth is refused for any
@@ -62,7 +61,7 @@ CI in them is a cell bootstrap (seed 42, 2000 draws, no FPC, so slightly conserv
                                     (kappa, macro-F1, Harvest F1, Change F1)
   - evaluation_summary.txt / .md    confusion matrix, class metrics, binary change, CIs
 
-    LCI_SENSOR=Landsat LCI_RF_DIR=/vol/v1/HLS_Prithvi/HLS_prithvi_outputs LCI_OUT_DIR=check_landsat \
+    LCI_SENSOR=Landsat LCI_OUT_DIR=check_landsat \
         python scripts/collapsed_5class_confusion.py --prithvi
 
 Requires: rasterio, numpy, pandas, matplotlib
@@ -418,7 +417,8 @@ def _texci(s):
 # agricultural change (no reference counterpart); excluded from the primary matrix and reported
 # separately, per decision (side_agricultural_change.csv). Beaver reference pixels: side_beaver.csv.
 # An undefined F1 of a class present in the reference counts as 0 in F1 and macro-F1.
-# CONFIRMED (2026-11-05): year rule target_minus_1; missing input was 0 and the models saw 0.
+# Year rule: target for the maps from 2026-12-03 (target_minus_1, confirmed 2026-11-05, applied to the
+# maps before 2026-12-03). CONFIRMED (2026-11-05): missing input was 0 and the models saw 0.
 # KEPT per decision (2026-11-05): reproducible seeded selection (seed 42) of one interpretation per
 # double-interpreted location (no Landsat truth set); sensitivity analysis: scripts/prithvi_dedup_check.py.
 # PROVISIONAL choices, written into reference.txt: which years the zero-input mask covers, and the
@@ -446,9 +446,8 @@ ZERO_INPUT_NOTE = ("missing input was set to 0 in all bands and 0 was used as mi
 SELECTION_NOTE = ("reproducible seeded selection (seed {SEED}) of one interpretation per "
                   "double-interpreted location, kept per decision; sensitivity analysis in "
                   "scripts/prithvi_dedup_check.py: using the other reviewer's map for all "
-                  "double-interpreted cells changes the results by at most 0.006. The best model "
-                  "stays the same on every metric except Development F1, where fcn_unfrozen and "
-                  "unet3d are nearly tied (0.0006 apart) and swap places").format(SEED=SEED)
+                  "double-interpreted cells changes the results by at most 0.005 (fcn_unfrozen "
+                  "Harvest F1) and changes no model ranking").format(SEED=SEED)
 AGRI_NOTE = ("agricultural change (no reference counterpart); excluded from the primary matrix and "
              "reported separately, per decision")
 
@@ -689,17 +688,19 @@ def main_prithvi():
         f"CIs: {P_CI_NOTE} (ratio estimator with "
         + (f"FPC sqrt(1 - n/{LANDSAT_FRAME_N:,})" if LANDSAT_APPLY_FPC else "FPC = 1")
         + f"; cell bootstrap seed {SEED}, {BOOT} draws)",
-        "grid offset: the Prithvi grid is offset 9.10 m east and 0.07 m north of the reference "
-        "grid, identically on every tile (measured on all 28,224 outputs); each reference pixel "
-        "takes the Prithvi pixel under its centre, which overlaps it by about 70% of its area, so "
+        "grid offset: none in the files: the clean references (2026-12-07) were resampled with "
+        "nearest neighbor onto the Prithvi grid_112 cell (112 x 112 px); because the offset is under "
+        "half a pixel, nearest neighbor keeps every original pixel value, which amounts to shifting "
+        "each label 9.10 m east and 0.07 m north and dropping the 1-2 margin rows/columns; each "
+        "reference pixel therefore coincides with one Prithvi pixel (checked on all 366 references "
+        "with a Prithvi output) and centre-based lookup takes that pixel; these are the same pixel "
+        "pairs that centre lookup gave on the original references, which the Prithvi grid was "
+        "offset 9.10 m east and 0.07 m north of, so all Prithvi scores are identical "
+        "(check_fullrun_clean vs check_fullrun_newdefault); the labels were drawn on the original "
+        "grid, so on the ground a label and its Prithvi pixel overlap by about 70% of a pixel, and "
         "near class boundaries, especially small change patches such as harvests, some disagreement "
-        "may come from the grid offset rather than the model; because both grids have 30 m pixels, "
-        "centre-based lookup is equivalent to nearest-neighbour resampling (confirmed by the 72/72 "
-        "spot check against rasterio reproject with nearest); interpolating the class codes was not "
-        "used because it would create meaningless class values; interpolating the probabilities "
-        "before taking the argmax would be a valid alternative that accounts for the partial "
-        "overlap, but it smooths neighbouring predictions; decision: keep centre-based lookup and "
-        "document the limitation",
+        "may come from that offset rather than the model; decision (2026-11-05): keep centre-based "
+        "lookup and document the limitation",
         "", "pixel accounting (reference pixels, identical across models):"]
     provenance += [f"  {key}: {v:,}" for key, v in px.items()]
     with open(os.path.join(OUT, "reference.txt"), "w") as fh:
