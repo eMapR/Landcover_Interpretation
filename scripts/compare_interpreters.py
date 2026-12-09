@@ -257,6 +257,7 @@ def main():
     args = ap.parse_args()
 
     codes, names, colors = load_legend()
+    codes = sorted(codes)   # build matrices in the order they are labelled (legend order has 13 before 10)
     pairs = find_pairs()
     print(f"multi-reviewer cells (pairs): {len(pairs)}")
     os.makedirs(OUT_DIR, exist_ok=True)

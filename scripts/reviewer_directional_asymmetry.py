@@ -192,7 +192,9 @@ def heatmap(df, reviewers, path):
     fig, ax = plt.subplots(figsize=(1.0 * len(col_order) + 2, 0.7 * len(piv) + 2))
     im = ax.imshow(M, cmap="RdBu_r", vmin=-vmax, vmax=vmax)
     ax.set_xticks(range(len(col_order))); ax.set_xticklabels(col_order, rotation=45, ha="right")
-    # anonymize reviewers to letters (alphabetical), matching figure 3.5's reviewer_letter_key.csv
+    # anonymize reviewers to letters, assigned alphabetically to the reviewers that have pairs in
+    # this run; they match figure 3.5's reviewer_letter_key.csv only when the same reviewers have
+    # pairs, so check the key before reusing it
     letters = {rev: chr(ord("A") + i) for i, rev in enumerate(sorted(piv.index))}
     ax.set_yticks(range(len(piv.index))); ax.set_yticklabels([letters[r] for r in piv.index])
     for i in range(M.shape[0]):

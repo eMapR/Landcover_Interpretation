@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Landsat: Prithvi per-class F1 next to the inter-interpreter agreement "ceiling" (four-class).
+"""Landsat: Prithvi per-class F1 next to the inter-interpreter agreement benchmark (four-class).
 
 Landsat counterpart of scripts/model_class_ci_5class.py (Sentinel-2). For each of the four Prithvi
 models (scripts/prithvi_loader.py), per-class F1 against the interpreted Landsat reference is drawn
@@ -27,7 +27,7 @@ F1 = 2*TP / (row + col) (interpreter_class_ci.per_class, symmetric), CI from a p
 (seed 42, 2000 draws).
 
 Like-for-like: each model is also scored on ONLY the paired cells (same cells as the interpreter
-ceiling; reference = the seeded-selected reviewer, as in the evaluation), and the paired difference
+benchmark; reference = the seeded-selected reviewer, as in the evaluation), and the paired difference
 model F1 - interpreter F1 gets a paired bootstrap CI (the same resampled pairs for both, seed 42).
 This is reported in the CSVs and note.md, not in the figures.
 
@@ -479,7 +479,7 @@ def figures(out_dir, mrows_all, irows, ref_cells_cls, n_cells, n_pairs):
         p = os.path.join(out_dir, f"forest_prithvi_{SHORT[m]}.png")
         warns += draw_forest(
             series=[(SHORT[m], COLOR[m], vals, 0.18)], interp=iv, ylabels=ylabels,
-            title=f"{SHORT[m]}: Per-Class F1 vs the Inter-Interpreter Agreement Ceiling (Landsat)",
+            title=f"{SHORT[m]}: Per-Class F1 vs the Inter-Interpreter Agreement Benchmark (Landsat)",
             caption=f"Per-class F1 of {SHORT[m]} (colored circle) next to the inter-interpreter "
                     f"agreement for the same class {interp_desc}. " + common,
             legend_items=[(f"{SHORT[m]} vs reference ({n_cells} cells)", COLOR[m], COLOR[m], "o",
@@ -494,7 +494,7 @@ def figures(out_dir, mrows_all, irows, ref_cells_cls, n_cells, n_pairs):
         series=[(SHORT[m], COLOR[m], {r["code"]: (r["f1"], r["f1_lo"], r["f1_hi"])
                                       for r in mrows_all[m]}, o) for m, o in zip(MODELS, offs)],
         interp=iv, ylabels=ylabels,
-        title="Prithvi Per-Class F1 vs the Inter-Interpreter Agreement Ceiling (Landsat, Four-Class)",
+        title="Prithvi Per-Class F1 vs the Inter-Interpreter Agreement Benchmark (Landsat, Four-Class)",
         caption="Per-class F1 of the four Prithvi models (colored circles, offset within each class) "
                 f"next to the inter-interpreter agreement for the same class {interp_desc}. " + common,
         legend_items=[(f"interpreter ({n_pairs} pairs)", INTERP_LINE, INTERP_FACE, "D", 9, 3.5)]
@@ -536,7 +536,7 @@ def write_note(out_dir, n_pairs_total, pair_rows, irows, mrows_all, mrows_pair, 
     for r in pair_rows:
         if r["status"] != "used":
             L.append(f"- grid {r['grid']} sample {r['sample']} target {r['target_year']}: {r['status']}")
-    L += ["", "## Interpreter agreement (ceiling)", "",
+    L += ["", "## Interpreter agreement (benchmark)", "",
           "| Class | F1 (95% CI) | Pairs with class | Union px | TP px | Defined draws | Reliability |",
           "|---|---|---:|---:|---:|---:|---|"]
     for r in irows:

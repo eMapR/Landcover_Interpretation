@@ -234,8 +234,6 @@ def main():
         "counts (A_class->B_class) carry no meaning on their own; the symmetrized counts in",
         "ordered_pairs.csv are the reviewer-order-independent totals.",
     ]
-    if tot_conflict < 5000:
-        lines.insert(7, "  (this is small: a few thousand pixels across all pairs, as expected)")
     summary = "\n".join(lines)
     with open(os.path.join(OUT, "summary.txt"), "w") as fh:
         fh.write(summary + "\n")

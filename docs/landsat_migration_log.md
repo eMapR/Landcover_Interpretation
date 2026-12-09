@@ -1420,3 +1420,96 @@ Verified by check_fullrun_final (no LCI_RF_DIR set) against check_fullrun_clean.
 Landsat run commands (reference folder now from the default):
 
     LCI_SENSOR=Landsat LCI_OUT_DIR=check_fullrun_final /vol/v1/bekka/venvs/lci/bin/python scripts/collapsed_5class_confusion.py --prithvi
+
+## 2026-12-08: Peter's Maps Added (405 References, 42 Pairs); Stale Text and a Label Swap Fixed
+
+New maps: 14 Landsat references by Peter in the clean folder (HLS_prithvi_outputs_clean, now 405:
+bekka 343, myscon 33, peter 14, robert 15). All 14 are on the grid_112 cell (112 x 112, 30 m,
+EPSG:5070), and the 391 earlier maps are unchanged pixel for pixel (check_finalPrithvirun_inventory). 13 of
+the 14 are second interpretations of existing locations, so locations go 362 -> 363 and
+double-interpreted pairs 29 -> 42 (bekka+peter 7, myscon+peter 3, peter+robert 3).
+
+Prithvi (check_finalPrithvirun_beforefix_results vs check_fullrun_final, all 7 scripts exit 0, no WARN): scored cells
+unchanged (337; 327 with the zero-input mask), because Peter's one new location (38731, target 2011)
+has no Prithvi output for its label year and the seed-42 picks at the new pairs only swap reviewer
+maps. Pixels 3,650,008 -> 3,650,353 (masked). Kappa, macro-F1, Harvest F1 and Change F1 fall by at
+most 0.0064 (masked fcn_frozen Harvest F1 0.366 -> 0.360); one of 48 model-difference verdicts
+changes (masked kappa fcn_unfrozen - unet3d, 0.026, CI now 0.0007 to 0.054). Offset 0 stays best for
+all four models. Dedup check: largest pick A vs pick B change 0.014 (unet3d Harvest P; Harvest F1
+0.009, kappa 0.007), no ranking change (0 of 16). prithvi_vs_interpreter uses 36 of the 42 pairs (5
+new ones have no Prithvi output in the label year, 28412 none after the mask); interpreter Harvest
+F1 0.515 -> 0.636, and the paired model - interpreter Harvest gap now excludes 0 for all four models.
+
+Interpreters (check_finalPrithvirun_beforefix_interp vs check_interp_clean, 15 commands exit 0, no WARN): mean per-pair
+kappa 0.6715 -> 0.6311, pooled kappa 0.7524 -> 0.7188, pooled agreement 0.8286 -> 0.8113, Urban F1
+0.570 -> 0.513. New significant over-assignments: robert Wetland +1.83, peter Agriculture +1.40;
+robert Insect/Disease +5.81 -> +7.08. Heatmap letters shift (C peter, D robert).
+
+Checks rerun with Peter's maps:
+- Code 0 (check_finalPrithvirun_code0): the all-0 row/column and edge-block groups are unchanged (the same 6
+  and 42 rasters, all earlier maps); none of Peter's maps has an all-0 row/column, edge strip or
+  rectangular edge block. Cell 32811 (Urban 1,079 px, 8.6%) has rounded corner blobs mapped as
+  Urban where Bekka mapped Forest/Wetland/Water (one bottom blob matches Bekka's Urban); judged an
+  interpretation difference, not missing imagery. 32811 is not scored (no Prithvi output for 2005).
+- Sensitivity (check_finalPrithvirun_sens, copy of check_sens_clean/sens_checks.py with the baseline at
+  check_finalPrithvirun_beforefix_results): 176/176 values reproduce. Year weighting: largest change on kappa, macro-F1,
+  Harvest F1 and Change F1 0.0062 (fcn_random Change F1, masked; 0.053 of the CI width), no ranking
+  change on these; Harvest UA up to 0.039 (unet3d unmasked, 0.19 of the CI width), and two Harvest UA
+  rankings change (unmasked unet3d third -> first, as before; masked fcn_frozen and fcn_unfrozen,
+  0.0001 apart, swap second and third). Dropping 37611, 51372 and 52163: at most 0.0006, no ranking
+  change.
+
+Script fixes (text and labels only; no score changes):
+- collapsed_5class_confusion.py: the reference-selection note no longer quotes a number ("at most
+  0.005 ...", stale) or a ranking claim and points to prithvi_dedup_check/dedup_check_summary.md;
+  the grid-offset line now reads "checked on all references with a Prithvi output: 374 of 405 maps,
+  2026-12-08" (was "all 366 references").
+- compare_interpreters.py: the pooled matrix was built in legend order (Other 13 before Unknown 10)
+  but labelled in sorted order, so the Other and Unknown values were swapped in
+  global_confusion_matrix.csv/.png and global_metrics.txt (Landsat, 42 pairs: Other F1 is 0.017 on
+  1,317 px and Unknown 0.577 on 163 px; they were printed the other way round). Codes are now sorted
+  before the matrices are built; pooled agreement, kappa, macro-F1 and all other classes are
+  unchanged.
+- interpreter_change_change_conflicts.py: the fixed remark "a few thousand pixels" (printed for any
+  total under 5,000; Landsat has 60 px) is removed.
+- reviewer_directional_asymmetry.py: comment corrected; the letters are assigned alphabetically to
+  the reviewers that have pairs, so they need not match figure 3.5's key.
+
+Final run with the fixed scripts (check_finalPrithvirun_results, check_finalPrithvirun_interp):
+22 commands exit 0, no WARN; vs check_finalPrithvirun_beforefix_results / check_finalPrithvirun_beforefix_interp only the expected files differ (5 Prithvi text files: reference-selection and alignment lines; global_confusion_matrix.csv/.png and global_metrics.txt: Other/Unknown values on their right labels, all else identical; change_change_conflicts/summary.txt: remark removed); no score changes.
+
+Landsat run commands (no LCI_RF_DIR; interpreter commands in this order):
+
+    unset LCI_RF_DIR
+    export PYTHONDONTWRITEBYTECODE=1 LCI_SENSOR=Landsat
+    PY=/vol/v1/bekka/venvs/lci/bin/python
+    E=check_finalPrithvirun_results/reports/collapsed_5class_confusion/eval_class_metrics.csv
+    export LCI_OUT_DIR=check_finalPrithvirun_results
+    $PY scripts/collapsed_5class_confusion.py --prithvi
+    $PY scripts/prithvi_year_offset.py
+    $PY scripts/prithvi_dedup_check.py
+    $PY scripts/prithvi_disagreement_panels.py --mode both
+    $PY scripts/prithvi_class_ci_vs_interpreter.py --eval-csv $E
+    $PY scripts/prithvi_per_cell_change_f1.py --eval-csv $E
+    $PY scripts/prithvi_per_cell_f1_4class.py --eval-csv $E
+    export LCI_OUT_DIR=check_finalPrithvirun_interp
+    $PY scripts/inspect_and_plot.py --stats-all
+    $PY scripts/inspect_and_plot.py --montage 9
+    $PY scripts/compare_interpreters.py
+    $PY scripts/interpreter_change_stable_conflicts.py
+    $PY scripts/plot_change_stable_examples.py
+    $PY scripts/interpreter_change_change_conflicts.py
+    $PY scripts/disagreement_geometry.py
+    $PY scripts/disagreement_geometry_bysize.py
+    $PY scripts/reviewer_directional_asymmetry.py
+    $PY scripts/spatial_tolerance.py
+    $PY scripts/change_class_examples.py --class harvest
+    $PY scripts/change_class_examples.py --class development
+    $PY scripts/change_class_examples.py --class insect_disease
+    $PY scripts/change_class_examples.py --class beaver
+    $PY scripts/beaver_example_figure.py
+
+- 2026-12-09: prithvi_class_ci_vs_interpreter.py wording: the interpreter agreement is called a
+  benchmark, not a ceiling (two figure titles, the note.md heading and the docstring). Tested into
+  check_finalPrithvirun_benchmark/: all CSVs identical to check_finalPrithvirun_results; only the
+  titles and the heading changed.

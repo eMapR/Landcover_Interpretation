@@ -40,9 +40,9 @@ Landsat references instead of v2-v6, as a 4x4 census (Beaver excluded like Unkno
 agricultural change and the Beaver reference pixels go to side tables), masked by the zero-input
 setting and unmasked. Year rule: label year = reference target year (target; maps from 2026-12-03). Reference
 selection: reproducible seeded selection (seed 42) of one interpretation per double-interpreted
-location, kept per decision; sensitivity analysis in scripts/prithvi_dedup_check.py: using the other
-reviewer's map for all double-interpreted cells changes the results by at most 0.005 (fcn_unfrozen
-Harvest F1) and changes no model ranking. Which years the zero-input mask covers is provisional; CIs: Landsat
+location, kept per decision; sensitivity analysis in scripts/prithvi_dedup_check.py (using the other
+reviewer's map for all double-interpreted cells; size of the effect and model rankings in
+reports/prithvi_dedup_check/dedup_check_summary.md). Which years the zero-input mask covers is provisional; CIs: Landsat
 frame N = 21,561 (same grid as Sentinel-2; provisional, pending how cells were drawn per target
 year); FPC not applied, pending a decision (settings LANDSAT_FRAME_N and LANDSAT_APPLY_FPC, the
 latter affecting only the ratio-estimator CIs); see reference.txt. --truth is refused for any
@@ -445,9 +445,10 @@ ZERO_INPUT_NOTE = ("missing input was set to 0 in all bands and 0 was used as mi
                    "models saw 0 (the README's NaN -> -1 step did not apply)")
 SELECTION_NOTE = ("reproducible seeded selection (seed {SEED}) of one interpretation per "
                   "double-interpreted location, kept per decision; sensitivity analysis in "
-                  "scripts/prithvi_dedup_check.py: using the other reviewer's map for all "
-                  "double-interpreted cells changes the results by at most 0.005 (fcn_unfrozen "
-                  "Harvest F1) and changes no model ranking").format(SEED=SEED)
+                  "scripts/prithvi_dedup_check.py (using the other reviewer's map for all "
+                  "double-interpreted cells): size of the effect and model rankings in "
+                  "reports/prithvi_dedup_check/dedup_check_summary.md of the same "
+                  "run").format(SEED=SEED)
 AGRI_NOTE = ("agricultural change (no reference counterpart); excluded from the primary matrix and "
              "reported separately, per decision")
 
@@ -692,8 +693,9 @@ def main_prithvi():
         "nearest neighbor onto the Prithvi grid_112 cell (112 x 112 px); because the offset is under "
         "half a pixel, nearest neighbor keeps every original pixel value, which amounts to shifting "
         "each label 9.10 m east and 0.07 m north and dropping the 1-2 margin rows/columns; each "
-        "reference pixel therefore coincides with one Prithvi pixel (checked on all 366 references "
-        "with a Prithvi output) and centre-based lookup takes that pixel; these are the same pixel "
+        "reference pixel therefore coincides with one Prithvi pixel (checked on all references "
+        "with a Prithvi output: 374 of 405 maps, 2026-12-08) and centre-based lookup takes that "
+        "pixel; these are the same pixel "
         "pairs that centre lookup gave on the original references, which the Prithvi grid was "
         "offset 9.10 m east and 0.07 m north of, so all Prithvi scores are identical "
         "(check_fullrun_clean vs check_fullrun_newdefault); the labels were drawn on the original "
