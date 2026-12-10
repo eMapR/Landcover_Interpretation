@@ -1513,3 +1513,18 @@ Landsat run commands (no LCI_RF_DIR; interpreter commands in this order):
   benchmark, not a ceiling (two figure titles, the note.md heading and the docstring). Tested into
   check_finalPrithvirun_benchmark/: all CSVs identical to check_finalPrithvirun_results; only the
   titles and the heading changed.
+- 2026-12-09: the 5 PNGs and note.md in check_finalPrithvirun_results/reports/prithvi_vs_interpreter/
+  replaced with the benchmark versions (CSVs identical, so only the titles and the heading differ);
+  check_finalPrithvirun_benchmark/ then deleted.
+- 2026-12-09: fresh rerun of the 7 Prithvi scripts (check_finalPrithvirun_rerun/, since deleted):
+  every file in check_finalPrithvirun_results/reports/ reproduced exactly
+  (run before the benchmark wording change).
+- 2026-12-09: PrithviFinalResultsReport.docx, its Sources file and Project Overview v5 written from
+  check_finalPrithvirun_results, check_finalPrithvirun_interp and check_finalPrithvirun_sens; every
+  number checked against them. The Islay and laptop copies have identical fingerprints.
+- 2026-12-09 cleanup: deleted check_finalPrithvirun_rerun, check_finalPrithvirun_benchmark,
+  check_fullrun_newdefault, check_fullrun_newmaps_target and check_fullrun_clean; 19 check_* folders
+  remain. check_finalPrithvirun_beforefix_results, check_finalPrithvirun_beforefix_interp and
+  check_finalPrithvirun_fixes are kept until check_finalPrithvirun_sens/sens_checks.py is repointed:
+  its line 32 still names check_fullrun_peter, the folder's name before it was renamed to
+  check_finalPrithvirun_beforefix_results (the files inside the renamed folders were not edited).
