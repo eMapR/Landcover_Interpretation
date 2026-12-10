@@ -3,7 +3,7 @@
 SENSOR is the token in the reference filenames (rf_class_..._sensor_<SENSOR>_target_...tif) that
 the globs and regexes select on. Default "Sentinel-2"; override per run without editing code:
 
-    LCI_SENSOR=Landsat-8 python scripts/compare_interpreters.py
+    LCI_SENSOR=Landsat python scripts/compare_interpreters.py
 
 SENSOR is inserted into regexes and globs as-is (not re.escape'd, so the default patterns stay
 byte-identical to the old hard-coded ones), so it is restricted to letters, digits, '_' and '-'.

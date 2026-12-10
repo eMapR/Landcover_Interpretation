@@ -1528,3 +1528,52 @@ Landsat run commands (no LCI_RF_DIR; interpreter commands in this order):
   check_finalPrithvirun_fixes are kept until check_finalPrithvirun_sens/sens_checks.py is repointed:
   its line 32 still names check_fullrun_peter, the folder's name before it was renamed to
   check_finalPrithvirun_beforefix_results (the files inside the renamed folders were not edited).
+
+## 2026-12-10: Code Review Fixes (Text, Checks, Fire Reporting)
+
+- Correction to the 2026-12-08 "Peter's Maps Added" entry: the seed-42 picks did not change only
+  at the new pairs. 15 locations changed pick, 7 of them pairs that existed before and got no new
+  map: the seeded draws are taken in sorted location order from one random stream, so a new pair
+  earlier in that order shifts the later draws.
+- Correction to the 2026-12-08 "Peter's Maps Added" entry ("Offset 0 stays best for all four
+  models"): in check_finalPrithvirun_results, offset 0 gives the highest Harvest F1 and kappa for
+  all four models (also Harvest recall and precision), but not the highest value on every metric:
+  unet3d Development F1 is higher at offset +1 (0.060 vs 0.058). The year-rule text in the
+  collapsed_5class_confusion reports now says so.
+- Text fixes, no number changes: folder names of deleted runs replaced with citations of this log
+  (collapsed_5class_confusion, prithvi_loader, prithvi_disagreement_panels); LCI_SENSOR=Landsat in
+  sensor_config and the collapsed_5class_confusion help; the zero-input mask text follows the
+  mask rule; matrix-size docstrings; "highest kappa, macro-F1 and Harvest F1" instead of "the
+  best model"; spatial_tolerance no longer says 69 pairs; the mean per-pair kappa line in
+  global_metrics.txt says 41 of 42 pairs (undefined for 28412).
+- Fire (40) is excluded from the change/stable and change/change conflict totals (still 3,514
+  and 60 px) and reported on its own line, like Unknown: 185 px Fire-vs-stable (16.6 ha), 130 px
+  Fire-vs-change (11.7 ha), all in one pair.
+- prithvi_class_ci_vs_interpreter and prithvi_per_cell_change_f1 now stop if the data no longer
+  support the fixed caption and note text (Insect/Disease never agreed, Harvest the only class with
+  usable support, few Development pixels; no cell scores 1, every small cell scores 0).
+- beaver_example_figure reports that the skipped cell (grid 10333 sample 41) has no beaver patch.
+- Check scripts: sens_checks.py baseline repointed to check_finalPrithvirun_results (176 of 176
+  values reproduced) and the 2004 note removed; code0_scan.py kappa check reads
+  check_finalPrithvirun_interp (42 pairs, 41 defined, mean 0.6311, 0.6161 with the undefined
+  pair as 0, median 0.6486); verify_earlier.py compares against check_fullrun_final; old folder
+  names removed from docstrings.
+- Rerun into check_fix_results, check_fix_interp, check_fix_sens, check_fix_code0 and
+  check_fix_inventory: all 28 commands exit 0, no WARN; every PNG and results CSV byte-identical
+  to the check_finalPrithvirun_* folders; only the text files above, kappa_mean_check.csv and the
+  2004 note in check1_cells_per_year.csv differ.
+- The changed text files were copied into the check_finalPrithvirun_* folders, so they match the
+  committed scripts: in check_finalPrithvirun_results, reports/collapsed_5class_confusion/
+  reference.txt, evaluation_summary.md, evaluation_summary.txt, summary.txt and
+  summary_by_variant.md, and reports/prithvi_per_cell_change_f1/note.md; in
+  check_finalPrithvirun_interp, summary.txt and COLUMNS.md in both
+  reports/interpreter_agreement/change_stable_conflicts/ and change_change_conflicts/, and
+  outputs/interpreter_agreement/global_metrics.txt; in check_finalPrithvirun_sens,
+  check1_cells_per_year.csv and run.log; in check_finalPrithvirun_code0, kappa_mean_check.csv.
+  The earlier versions are kept in check_fix_results/replaced_originals/. All other PNGs, CSVs and
+  logs there are unchanged.
+- With the sens_checks.py baseline repointed, no script reads
+  check_finalPrithvirun_beforefix_results, check_finalPrithvirun_beforefix_interp or
+  check_finalPrithvirun_fixes any more
+  (check_finalPrithvirun_beforefix_results/main_metrics_before_after.csv holds the before/after
+  comparison of Peter's maps).

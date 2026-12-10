@@ -3,7 +3,8 @@
 disagreed on which change type.
 
 Using the RF interpreted scheme, the change classes are Harvest (20), Development (30),
-Insect/Disease (50) and Beaver (62). Fire (40) has zero pixels. Unknown (10) is unattributed
+Insect/Disease (50) and Beaver (62). Fire (40) is not an attributed change class: Fire-vs-change
+pixels are excluded from the conflict count and reported separately. Unknown (10) is unattributed
 disturbance, so an Unknown-vs-Harvest disagreement is one reviewer declining to attribute, not a
 type conflict; it is excluded from the conflict count and reported separately.
 
@@ -45,6 +46,7 @@ OUT = SC.out_path("reports/interpreter_agreement/change_change_conflicts")
 NAME_RE = re.compile(rf"reviewer_([a-z]+)_grid_(\d+)_sample_(\d+)_sensor_{SC.SENSOR}_target_(\d+)", re.I)
 CHANGE = [20, 30, 50, 62]                               # harvest, development, insect/disease, beaver
 UNKNOWN = 10                                            # unattributed disturbance, not a type conflict
+FIRE = 40                                               # fire, excluded and reported separately
 STRUCT = np.ones((3, 3), int)                           # 8-connectivity
 
 
@@ -71,7 +73,8 @@ def write_data_dictionary(n_long, n_patches, pix_ha):
 
 These files flag pixels where two interpreters both called a pixel change but disagreed on which
 change type. Change classes are {change}. Unknown (10) is excluded, so an Unknown-vs-change pixel
-is not a conflict; Fire (40) has zero pixels. See `summary.txt` for the headline totals and
+is not a conflict; Fire (40) is excluded the same way (Fire-vs-change in `summary.txt`). See
+`summary.txt` for the headline totals and
 `ordered_pairs.csv` for the directed and symmetrized class-pair totals.
 
 ## change_change_pixels_long.csv  ({n_long} rows)
@@ -129,7 +132,7 @@ def main():
 
     long_rows, patch_rows = [], []
     directed = defaultdict(int)                          # (a_class, b_class) -> pixels
-    tot_conflict = tot_disagree = tot_changelab = tot_unknown = 0
+    tot_conflict = tot_disagree = tot_changelab = tot_unknown = tot_fire = 0
     n_cells_with_conflict = 0
 
     for (gid, samp, tgt), revs in sorted(pairs.items()):
@@ -152,6 +155,7 @@ def main():
         tot_disagree += int(disagree.sum())
         tot_changelab += int(change_lab.sum())
         tot_unknown += int(unknown_change.sum())
+        tot_fire += int((((a == FIRE) & bchg) | ((b == FIRE) & achg)).sum())
         nconf = int(conflict.sum())
         tot_conflict += nconf
         if nconf == 0:
@@ -225,6 +229,8 @@ def main():
         "",
         f"Unknown-vs-change pixels (reported separately, NOT counted as conflicts): "
         f"{tot_unknown:,}  ({tot_unknown * pix_ha:,.1f} ha)",
+        f"Fire-vs-change pixels (reported separately, NOT counted as conflicts): "
+        f"{tot_fire:,}  ({tot_fire * pix_ha:,.1f} ha)",
         "",
         f"connected-component patches (8-connectivity): {p_n}",
         f"  median patch area: {p_med * pix_ha:.3f} ha ({int(p_med) if p_n else 0} px)",

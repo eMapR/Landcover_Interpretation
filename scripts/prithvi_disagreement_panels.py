@@ -2,7 +2,8 @@
 """Map panels of the interpreted Landsat reference next to the four Prithvi model maps (Landsat only).
 
 One PNG per cell: the interpreted reference, the four Prithvi models (fcn_unfrozen, unet3d,
-fcn_frozen, fcn_random) and an agree/disagree map for fcn_unfrozen (the best model), in the 4
+fcn_frozen, fcn_random) and an agree/disagree map for fcn_unfrozen (highest kappa, macro-F1 and
+Harvest F1 in the evaluation), in the 4
 evaluation classes (Stable, Harvest, Development, Insect/Disease). Pixels the evaluation excludes are
 shown, labelled as excluded: Beaver and Unknown/Fire reference pixels, and Prithvi agricultural-change
 predictions. Model pixels whose chip input is all-zero (the chips mask water, cloud and shadow to 0;
@@ -90,8 +91,9 @@ DISPLAY = [  # (code, color, legend label, legend group)
     (D_BEAVER, _C10[9], "Beaver (Reference, Excluded)", "other"),
     (D_UNK, "#e6d5f0", "Unknown/Fire (Reference, Excluded)", "other"),
     (D_AGRI, _C10[6], "Agricultural Change (Prithvi, Excluded)", "other"),
-    # chips mask water, cloud and shadow to 0 in all bands (check_water/: zero in all 4 years is
-    # almost all water, zero in some years mostly cloud/shadow over land)
+    # chips mask water, cloud and shadow to 0 in all bands (docs/landsat_migration_log.md,
+    # 2026-11-10 "New Script: Prithvi Disagreement Panels": zero in all 4 years is almost all
+    # water, zero in some years mostly cloud/shadow over land)
     (D_NOINPUT, "#000000", "Masked Input (Water, Cloud or Shadow)", "other"),
 ]
 # agree/disagree codes

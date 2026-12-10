@@ -316,7 +316,11 @@ def main():
         fh.write(f"multi-reviewer pairs: {len(rows)}\n")
         fh.write(f"pooled valid pixels: {gm['n_valid']:,}\n\n")
         fh.write(f"mean per-pair overall agreement: {df['overall_agreement'].mean():.4f}\n")
-        fh.write(f"mean per-pair kappa:             {df['kappa'].mean():.4f}\n\n")
+        n_k = int(df["kappa"].notna().sum())
+        nan_k = ", ".join(df.loc[df["kappa"].isna(), "grid"])
+        fh.write(f"mean per-pair kappa:             {df['kappa'].mean():.4f}"
+                 + (f"  ({n_k} of {len(df)} pairs; undefined where both maps hold one class: {nan_k}; "
+                    "by_reviewer_pair.csv kappa skips them too)" if n_k < len(df) else "") + "\n\n")
         fh.write(f"pooled overall agreement: {gm['overall_agreement']:.4f}\n")
         fh.write(f"pooled macro F1:          {gm['macro_f1']:.4f}\n")
         fh.write(f"pooled mean IoU:          {gm['mean_iou']:.4f}\n")
@@ -329,7 +333,7 @@ def main():
     print("\n" + "=" * 60)
     print(f"pairs scored: {len(rows)}")
     print(f"mean per-pair agreement: {df['overall_agreement'].mean():.3f}   "
-          f"mean kappa: {df['kappa'].mean():.3f}")
+          f"mean kappa: {df['kappa'].mean():.3f} ({int(df['kappa'].notna().sum())} of {len(df)} pairs)")
     print(f"pooled agreement: {gm['overall_agreement']:.3f}  macroF1: {gm['macro_f1']:.3f}  "
           f"mIoU: {gm['mean_iou']:.3f}  kappa: {gm['kappa']:.3f}")
     print("\nby reviewer pairing:")

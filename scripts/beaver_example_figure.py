@@ -113,19 +113,25 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     # per reviewer: (max_patch_px, grid, sample, target, path)
     best = {}
+    skipped_px = 0                                         # largest beaver patch in the skipped cell
     for f in sorted(glob.glob(os.path.join(ROOT, SC.RF_DIR, "**", SC.RF_GLOB), recursive=True)):
         m = re.search(r"reviewer_([a-z]+)_grid_(\d+)_sample_(\d+)_.*target_(\d+)", os.path.basename(f), re.I)
         if not m:
             continue
         rev, grid, samp, tgt = m.group(1).lower(), m.group(2), m.group(3), m.group(4)
         if (grid, samp) == ALREADY_SHOWN:                  # skip the one already rendered
+            with rasterio.open(f) as s:
+                skipped_px = max(skipped_px, largest_beaver_patch(s.read(1))[0])
             continue
         with rasterio.open(f) as s:
             mx, _ = largest_beaver_patch(s.read(1))
         if mx > 0 and mx > best.get(rev, (0,))[0]:
             best[rev] = (mx, grid, samp, tgt, f)
 
-    print("largest beaver patch per reviewer (excluding the already-shown cell):")
+    g, s_ = ALREADY_SHOWN
+    print("largest beaver patch per reviewer (" + (f"excluding grid {g} sample {s_}, already shown "
+          "separately" if skipped_px else f"grid {g} sample {s_} has no beaver patch here, so "
+          "nothing is excluded") + "):")
     for rev in sorted(best):
         mx, grid, samp, tgt, f = best[rev]
         out, npx, pix_ha = render(f, rev, grid, samp, tgt)

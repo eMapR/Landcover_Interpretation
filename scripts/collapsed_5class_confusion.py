@@ -203,7 +203,7 @@ def cell_confusion(rf_arr, model_arr):
 
 # ----------------------------------------------------------------------------- metrics
 def metrics(M):
-    """All metrics from a 5x5 matrix (rows = reference). Returns a flat dict."""
+    """All metrics from a square matrix (5x5, 4x4 or 2x2; rows = reference). Returns a flat dict."""
     M = M.astype(float)
     tp = np.diag(M)
     row = M.sum(1); col = M.sum(0); tot = M.sum()
@@ -336,7 +336,7 @@ def plot_rownorm(M, version, mt, path, labels=None, scheme="collapsed 5-class", 
     ax.text(nc, nc, f"OA {oa*100:.0f}%\nκ {kappa:.2f}", ha="center", va="center",
             fontsize=7, color=txtcolor(oa))
 
-    # right column (x=5) holds producer's accuracy per reference row; bottom row (y=5) holds
+    # right column (x=nc) holds producer's accuracy per reference row; bottom row (y=nc) holds
     # user's accuracy per prediction column
     ax.set_xticks(range(nc + 1)); ax.set_xticklabels(labels + ["PA"], rotation=45, ha="left", fontsize=8)
     ax.set_yticks(range(nc + 1)); ax.set_yticklabels(labels + ["UA"], fontsize=8)
@@ -669,6 +669,9 @@ def main_prithvi():
     pd.DataFrame(long_rows).to_csv(os.path.join(OUT, "metrics_long.csv"), index=False)
     pd.DataFrame(agri_rows).to_csv(os.path.join(OUT, "side_agricultural_change.csv"), index=False)
     pd.DataFrame(beaver_rows).to_csv(os.path.join(OUT, "side_beaver.csv"), index=False)
+    zero_txt = {"any_year": "pixels whose chip input is all-zero in any of the 4 years are masked",
+                "label_year": "pixels whose chip input is all-zero in the label year are masked",
+                "none": "no pixels are masked"}[PL.PRITHVI_ZERO_INPUT]
     provenance = [
         f"reference: Landsat interpreted rasters under {RF_DIR} (sensor {SC.SENSOR})",
         f"reference selection: {SELECTION_NOTE}; no Landsat truth set exists",
@@ -678,8 +681,8 @@ def main_prithvi():
         f"then centre-based lookup onto each reference grid (no Prithvi pixel under the centre = nodata)",
         f"year rule: {PL.PRITHVI_YEAR_RULE} (label year = reference target year "
         f"{PL.YEAR_RULES[PL.PRITHVI_YEAR_RULE][0]:+d}), {PL.YEAR_RULES[PL.PRITHVI_YEAR_RULE][1]}",
-        f"zero-input mask: {PL.PRITHVI_ZERO_INPUT} (pixels whose chip input is all-zero in any of "
-        f"the 4 years are masked), which years to mask PROVISIONAL; the unmasked result is "
+        f"zero-input mask: {PL.PRITHVI_ZERO_INPUT} ({zero_txt}), which years to mask PROVISIONAL; "
+        f"the unmasked result is "
         f"reported alongside",
         f"zero input (confirmed): {ZERO_INPUT_NOTE}",
         "classes: 4x4 (Stable, Harvest, Development, Insect/Disease); Unknown, Fire and Beaver "
@@ -698,7 +701,8 @@ def main_prithvi():
         "pixel; these are the same pixel "
         "pairs that centre lookup gave on the original references, which the Prithvi grid was "
         "offset 9.10 m east and 0.07 m north of, so all Prithvi scores are identical "
-        "(check_fullrun_clean vs check_fullrun_newdefault); the labels were drawn on the original "
+        "(docs/landsat_migration_log.md, 2026-12-08 \"New Prithvi Maps (Year Rule target), Clean "
+        "Landsat References, Checks\"); the labels were drawn on the original "
         "grid, so on the ground a label and its Prithvi pixel overlap by about 70% of a pixel, and "
         "near class boundaries, especially small change patches such as harvests, some disagreement "
         "may come from that offset rather than the model; decision (2026-11-05): keep centre-based "
@@ -1015,7 +1019,8 @@ def main():
                          "map field (else the static v2-v6 mosaics)")
     ap.add_argument("--prithvi", action="store_true",
                     help="score the four Prithvi models (prithvi_loader.py) against the Landsat "
-                         "references instead of v2-v6; needs LCI_SENSOR, LCI_RF_DIR and LCI_OUT_DIR")
+                         "references instead of v2-v6; needs LCI_SENSOR=Landsat and LCI_OUT_DIR "
+                         "(LCI_RF_DIR optional; default: the clean Landsat references)")
     args = ap.parse_args()
 
     # the adjudicated truth CSV is Sentinel-2 only; there is no Landsat truth set

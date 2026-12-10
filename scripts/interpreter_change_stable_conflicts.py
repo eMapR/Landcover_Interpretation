@@ -4,7 +4,8 @@ called it stable (and vice versa).
 
 Using the RF interpreted scheme, the change classes are Harvest (20), Development (30),
 Insect/Disease (50) and Beaver (62), and the stable classes are Urban (0), Agriculture (1),
-Grass/Shrub (2), Forest (3), Water (4), Wetland (5) and Other (13). Fire (40) has zero pixels.
+Grass/Shrub (2), Forest (3), Water (4), Wetland (5) and Other (13). Fire (40) is neither:
+Fire-vs-stable pixels are excluded from the conflict count and reported separately.
 Unknown (10) is unattributed disturbance, not a stable class and not one of the four attributed
 change classes, so an Unknown-vs-stable disagreement is one reviewer flagging disturbance without
 attributing it; it is excluded from the conflict count and reported separately.
@@ -53,6 +54,7 @@ NAME_RE = re.compile(rf"reviewer_([a-z]+)_grid_(\d+)_sample_(\d+)_sensor_{SC.SEN
 CHANGE = [20, 30, 50, 62]                               # harvest, development, insect/disease, beaver
 STABLE = [0, 1, 2, 3, 4, 5, 13]                         # urban, ag, grass/shrub, forest, water, wetland, other
 UNKNOWN = 10                                            # unattributed disturbance, reported separately
+FIRE = 40                                               # fire, excluded and reported separately
 STRUCT = np.ones((3, 3), int)                           # 8-connectivity
 
 
@@ -82,7 +84,8 @@ These files flag pixels where one interpreter called a pixel an attributed chang
 other called it a stable class (in either direction). Change classes are {chg}. Stable classes are
 {stb}. Unknown (10) is unattributed disturbance and is neither stable nor an attributed change
 class, so Unknown-vs-stable is reported separately in `summary.txt`, not counted as a conflict;
-Fire (40) has zero pixels. See `summary.txt` for the headline totals and `ordered_pairs.csv` for
+Fire (40) is excluded the same way (Fire-vs-stable in `summary.txt`). See `summary.txt` for the
+headline totals and `ordered_pairs.csv` for
 the directed and symmetrized class-pair totals.
 
 ## change_stable_pixels_long.csv  ({n_long} rows)
@@ -145,7 +148,7 @@ def main():
 
     long_rows, patch_rows = [], []
     directed = defaultdict(int)                          # (a_class, b_class) -> pixels
-    tot_conflict = tot_disagree = tot_changelab = tot_unknown = 0
+    tot_conflict = tot_disagree = tot_changelab = tot_unknown = tot_fire = 0
     n_cells_with_conflict = 0
 
     for (gid, samp, tgt), revs in sorted(pairs.items()):
@@ -169,6 +172,7 @@ def main():
         tot_disagree += int(disagree.sum())
         tot_changelab += int(change_lab.sum())
         tot_unknown += int(unknown_stable.sum())
+        tot_fire += int((((a == FIRE) & bstab) | ((b == FIRE) & astab)).sum())
         nconf = int(conflict.sum())
         tot_conflict += nconf
         if nconf == 0:
@@ -253,6 +257,8 @@ def main():
         "",
         f"Unknown-vs-stable pixels (reported separately, NOT counted as conflicts): "
         f"{tot_unknown:,}  ({tot_unknown * pix_ha:,.1f} ha)",
+        f"Fire-vs-stable pixels (reported separately, NOT counted as conflicts): "
+        f"{tot_fire:,}  ({tot_fire * pix_ha:,.1f} ha)",
         "",
         f"largest symmetrized stable<->change pairs: {top_str}",
         "",

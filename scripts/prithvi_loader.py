@@ -25,7 +25,8 @@ the Prithvi grid_112 cell (112 x 112 px); because the offset is under half a pix
 keeps every original pixel value, which amounts to shifting each label 9.10 m east and 0.07 m north
 and dropping the 1-2 margin rows/columns. Their pixels coincide with the Prithvi pixels, and
 centre-based lookup gives the same pixel pairs as on the originals, so the Prithvi scores are
-identical (check_fullrun_clean vs check_fullrun_newdefault). The labels were drawn on the original
+identical (docs/landsat_migration_log.md, 2026-12-08 "New Prithvi Maps (Year Rule target), Clean
+Landsat References, Checks"). The labels were drawn on the original
 grid, so on the ground a label and its Prithvi pixel overlap by about 70% of a pixel. Near class
 boundaries, especially at small change patches such as harvests, some disagreement may come from
 that offset rather than the model. Because both grids have 30 m
@@ -39,8 +40,9 @@ docs/landsat_migration_log.md).
 Settings (see docs/landsat_migration_log.md):
   PRITHVI_YEAR_RULE      "target" (default). Year rule for the maps from 2026-12-03: label year =
                          reference target year. A chip in folder Y covers Y-2..Y+1 (e.g. folder 2004
-                         holds 2002-2005), and offset 0 is best for all four models in
-                         scripts/prithvi_year_offset.py (check_fullrun_newmaps_target, 2026-12-04).
+                         holds 2002-2005), and offset 0 gives the highest Harvest F1 and kappa
+                         for all four models in scripts/prithvi_year_offset.py
+                         (docs/landsat_migration_log.md, 2026-12-08; corrected 2026-12-10).
                          "target_minus_1" (label year = target year - 1) applied to the maps before
                          2026-12-03, whose chip in folder Y covered Y-1..Y+2; kept so runs on those
                          maps stay reproducible.
@@ -74,7 +76,8 @@ PRITHVI_MODELS = ["fcn_frozen_encoder_q1_w2", "fcn_random_encoder_q1_w2",
 
 # year rule -> (label-year offset from the reference target year, status)
 YEAR_RULES = {
-    "target": (0, "maps from 2026-12-03 (offset 0 best in the year-offset diagnostic)"),
+    "target": (0, "maps from 2026-12-03 (offset 0 gives the highest Harvest F1 and kappa in the "
+                  "year-offset diagnostic)"),
     "target_minus_1": (-1, "maps before 2026-12-03 (confirmed 2026-11-05), kept for reproducibility"),
 }
 PRITHVI_YEAR_RULE = os.environ.get("LCI_PRITHVI_YEAR_RULE", "target")

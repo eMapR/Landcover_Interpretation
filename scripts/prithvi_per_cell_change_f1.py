@@ -82,7 +82,8 @@ JITTER_SEED = 0
 
 
 def cell_f1(cm, k):
-    """(f1, tp, ref px, pred px) of 0-based class k in one cell's 4x4: 2TP/(ref+pred), 0 if no TP."""
+    """(f1, tp, ref px, pred px) of 0-based class k in one cell's 4x4: 2TP/(ref+pred); 0 when there is
+    no TP, NaN when the class is in neither reference nor prediction."""
     tp, ref, pred = int(cm[k, k]), int(cm[k, :].sum()), int(cm[:, k].sum())
     return (2.0 * tp / (ref + pred) if ref + pred > 0 else np.nan), tp, ref, pred
 
@@ -472,8 +473,9 @@ def write_note(out_dir, summ, rule, n_cells, n_dedup, n_scored_listed, checks, w
          f"counts for a class when {RULE_TEXT[rule]}). The summary CSV and the tables below report "
          "both rules (`include_rule` column).",
          f"- No minimum pixel count: small cells (< {SMALL_PX} px of the class in reference + "
-         "prediction) are kept and counted. No cell scores exactly 1 (`n_f1_one` = 0 throughout), so "
-         "small cells only add exact zeros.", "",
+         "prediction) are kept and counted. No cell scores exactly 1 (`n_f1_one` = 0 throughout) and "
+         "every small cell scores 0 (both checked; the script stops otherwise), so the small cells "
+         "only add exact zeros.", "",
          "## Commission under the default rule", "",
          f"Under the default rule (reference or prediction) many included cells are prediction-only: "
          f"the model predicts the class in the cell but the reference has none, so the cell scores 0. "
@@ -577,6 +579,12 @@ def main():
 
     df = per_cell_rows(per, selected)
     summ = summary_rows(df, pooled_f1)
+    # note.md states these as fixed text; stop if the data no longer support them
+    n_one = int((df.f1.astype(float) == 1).sum())
+    n_small_pos = int((df.small_cell & (df.f1.astype(float) > 0)).sum())
+    if n_one or n_small_pos:
+        sys.exit(f"STOP: note.md says no cell scores 1 and every small cell scores 0, but {n_one} "
+                 f"cells score 1 and {n_small_pos} small cells score above 0; update the note")
 
     # everything computed and checked: write
     os.makedirs(out_dir, exist_ok=True)

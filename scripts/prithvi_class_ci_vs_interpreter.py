@@ -77,6 +77,8 @@ COLOR = {"fcn_frozen_encoder_q1_w2": "#0072B2", "fcn_random_encoder_q1_w2": "#E6
 INTERP_FACE, INTERP_LINE = "#808080", "#BDBDBD"   # gray diamond (white edge), light gray CI bar
 NO_AGREE_COLOR = "0.3"                             # "no interpreter agreement" label text
 NO_AGREE = "no interpreter agreement"
+USABLE_TP_PX = 100                           # "usable support": at least 100 agreed (TP) px
+FEW_PX = 100                                 # "very few pixels": interpreter union below 100 px
 NBSP = "\u00a0"                              # number-unit glue in captions (never split)
 DPI = 300
 CI_MODEL = f"cell bootstrap (seed {SEED}, {BOOT} draws), percentile 95% CI, no FPC"
@@ -649,6 +651,26 @@ def main():
     print(f"eval match: all {n_eval} {MASK} rows of {args.eval_csv} reproduced exactly")
 
     irows = interp_rows(istack)
+    # the caption and note.md state these as fixed text; stop if the data no longer support them
+    iv = {r["code"]: r for r in irows}
+    both_id = int(((istack[:, 3, :].sum(1) > 0) & (istack[:, :, 3].sum(1) > 0)).sum())
+    stale = []
+    if iv[4]["tp_px"] != 0 or iv[4]["union_px"] == 0 or both_id:
+        stale.append(f"Insect/Disease: {iv[4]['tp_px']} agreed px, {both_id} pairs where both "
+                     "reviewers assigned it")
+    if iv[2]["tp_px"] < USABLE_TP_PX or any(r["tp_px"] < USABLE_TP_PX for m in MODELS
+                                            for r in mrows_all[m] if r["code"] == 2):
+        stale.append("Harvest: support below the 'usable' level on one side")
+    if max(iv[3]["tp_px"], iv[4]["tp_px"]) >= USABLE_TP_PX:
+        stale.append("Development or Insect/Disease now has usable support (Harvest is no longer "
+                     "the only one)")
+    if iv[3]["union_px"] >= FEW_PX:
+        stale.append(f"Development: {iv[3]['union_px']} px, no longer 'very few pixels'")
+    if stale:
+        print("STOP: fixed text in the caption/note.md no longer matches the data:")
+        for s in stale:
+            print("  " + s)
+        sys.exit(1)
     ival = {r["code"]: r for r in irows}
     gap_rows = []
     for m in MODELS:

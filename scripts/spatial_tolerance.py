@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Spatial-tolerance diagnostic for inter-interpreter disagreement.
 
-For each of the 69 pairs, per class, recompute agreement under RELAXED matching: a pixel
+For each double-interpreted pair, per class, recompute agreement under RELAXED matching: a pixel
 where reviewer A said class C counts as matched if C appears anywhere in the k x k
 neighborhood of the same location in reviewer B's map. This is directional (dilate B for
 A->B, dilate A for B->A) and asymmetric — it is NOT a confusion matrix and yields NO
